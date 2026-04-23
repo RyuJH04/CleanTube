@@ -60,3 +60,7 @@ desktop.ini
 # ===== 로그 =====
 *.log
 logs/
+
+# ===== 앱 런타임 산출물 =====
+# 다운받은 자막 파일 (원본은 YouTube 거니까 레포엔 안 올림)
+backend/captions/

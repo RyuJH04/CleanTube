@@ -58,51 +58,9 @@ async def get_popular_videos() -> list:
     return result
 
 
-import subprocess, json, os, tempfile
+# 자막 관련 기능은 services/captions.py 로 분리됨
+from app.services.captions import fetch_captions, get_captions_list  # noqa: F401
 
+# 하위 호환: 기존 코드에서 get_captions 를 import 해도 동작하게
 async def get_captions(video_id: str) -> list:
-    """
-    yt-dlp로 자막 가져오기
-    반환: [{"start": 0.0, "end": 3.5, "text": "안녕하세요"}, ...]
-    """
-    url = f"https://www.youtube.com/watch?v={video_id}"
-    
-    with tempfile.TemporaryDirectory() as tmpdir:
-        # 자막 파일 다운로드 (영상 다운로드 없이)
-        cmd = [
-            "yt-dlp",
-            "--skip-download",
-            "--write-auto-sub",
-            "--write-sub",
-            "--sub-lang", "ko,en",
-            "--sub-format", "json3",
-            "--output", os.path.join(tmpdir, "%(id)s"),
-            url
-        ]
-        
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        
-        # 다운로드된 자막 파일 찾기
-        captions = []
-        for fname in os.listdir(tmpdir):
-            if fname.endswith(".json3"):
-                fpath = os.path.join(tmpdir, fname)
-                with open(fpath, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                
-                # json3 포맷 파싱
-                for event in data.get("events", []):
-                    start_ms = event.get("tStartMs", 0)
-                    dur_ms = event.get("dDurationMs", 0)
-                    segs = event.get("segs", [])
-                    text = "".join(s.get("utf8", "") for s in segs).strip()
-                    text = text.replace("\n", " ")
-                    if text:
-                        captions.append({
-                            "start": round(start_ms / 1000, 2),
-                            "end": round((start_ms + dur_ms) / 1000, 2),
-                            "text": text,
-                        })
-                break  # 첫 번째 자막 파일만 사용
-        
-        return captions
+    return await get_captions_list(video_id)
